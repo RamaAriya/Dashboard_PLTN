@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Dashboard Analisis Opini PLTN Indonesia 2026</title>
+<meta name="description" content="Dashboard interaktif pemantauan opini publik, percakapan media sosial, dan isu PLTN Indonesia."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+/* ═══ STANDAR REDESIGN-CHART (Light Glossy & Clean Editorial) ═══ */
+:root {
+  --bg-gradient: linear-gradient(160deg, #eef2fb 0%, #fbfcff 55%, #eef1f8 100%);
+  --bg-card: #ffffff;
+  --border-card: #eef1f8;
+  --border-subtle: #e2e8f0;
+  
+  --text-title: #111827;
+  --text-body: #344054;
+  --text-muted: #6b7280;
+  --text-faint: #9ca3af;
+  
+  /* Konvensi Palet Sentimen Proyek */
+  --color-pos: #43A047;       /* Positive Green */
+  --color-neu: #FBC02D;       /* Neutral Yellow */
+  --color-neg: #E53935;       /* Negative Red */
+  
+  /* Konvensi Palet Platform Proyek */
+  --color-fb: #4A6FA5;
+  --color-ig: #F4846A;
+  --color-threads: #E87DD3;
+  --color-tiktok: #7A7A7A;
+  --color-twitter: #7DD3E8;
+  --color-youtube: #CC2222;
+  --color-reach: #7E57C2;
+  
+  --shadow-card: 0 12px 32px -16px rgba(16, 24, 40, 0.12);
+  --shadow-hover: 0 16px 36px -12px rgba(16, 24, 40, 0.16);
+  
+  --radius-card: 18px;
+  --radius-pill: 9999px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg-gradient);
+  color: var(--text-body);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  line-height: 1.6;
+  min-height: 100vh;
+  padding: 1.5rem;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dashboard-container {
+  max-width: 1360px;
+  margin: 0 auto;
+}
+
+/* ═══ HEADER & BADGE ═══ */
+.top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.brand-badge-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.brand-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1rem;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+}
+
+.brand-text h1 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text-title);
+  letter-spacing: -0.02em;
+}
+
+.brand-text p {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.header-tag {
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #ffffff;
+  border: 1px solid var(--border-card);
+  padding: 0.4rem 1rem;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  color: var(--text-title);
+}
+
+/* ═══ KPI ROW (Gradient Typography Standards) ═══ */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.kpi-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-card);
+  padding: 1.25rem 1.4rem;
+  box-shadow: var(--shadow-card);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.kpi-box:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
+}
+
+.kpi-box::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+}
+
+.kpi-box.total::after { background: #4f46e5; }
+.kpi-box.reach::after { background: var(--color-reach); }
+.kpi-box.pos::after { background: var(--color-pos); }
+.kpi-box.neu::after { background: var(--color-neu); }
+.kpi-box.neg::after { background: var(--color-neg); }
+
+.kpi-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.kpi-value {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  margin: 0.25rem 0;
+  background: linear-gradient(90deg, #4f46e5, #7c3aed);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.kpi-desc {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* ═══ MODERN TAB CONTROLS (Pill Tabs) ═══ */
+.tab-nav {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.tab-btn {
+  background: #ffffff;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-pill);
+  padding: 0.6rem 1.25rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-body);
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  white-space: nowrap;
+}
+
+.tab-btn:hover {
+  color: #4f46e5;
+  border-color: #c7d2fe;
+}
+
+.tab-btn.active {
+  background: linear-gradient(135deg, #4f46e5, #8b5cf6);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+}
+
+/* ═══ CHART CARD ARCHITECTURE ═══ */
+.chart-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-card);
+  padding: 1.75rem;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 1.5rem;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+
+.chart-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-title);
+  letter-spacing: -0.02em;
+}
+
+.chart-subtitle {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 0.2rem;
+}
+
+.chart-canvas {
+  width: 100%;
+  height: 380px;
+}
+
+.chart-caption {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--border-card);
+  padding-top: 0.5rem;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+/* ═══ TAB VIEW CONTAINER ═══ */
+.tab-pane {
+  display: none;
+  animation: fadeInPane 0.25s ease forwards;
+}
+.tab-pane.active {
+  display: block;
+}
+
+@keyframes fadeInPane {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.view-section {
+  display: none;
+  animation: fadeInPane 0.25s ease forwards;
+}
+.view-section.active {
+  display: block;
+}
+
+/* ═══ TABLE STYLING FOR TOP 10 ═══ */
+.clean-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.clean-table th {
+  text-align: left;
+  padding: 0.85rem 1rem;
+  background: #f8fafc;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.clean-table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border-card);
+  vertical-align: middle;
+}
+
+.clean-table tr:hover {
+  background: #f8fafc;
+}
+
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  font-weight: 800;
+  font-size: 0.75rem;
+  background: #eef2fb;
+  color: var(--text-title);
+}
+
+.rank-top1 { background: #fef3c7; color: #b45309; }
+.rank-top2 { background: #e2e8f0; color: #334155; }
+.rank-top3 { background: #ffedd5; color: #c2410c; }
+
+.plat-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-pill);
+  text-transform: uppercase;
+}
+
+.plat-ig { background: #fdf2f8; color: #db2777; }
+.plat-tt { background: #0f172a; color: #ffffff; }
+.plat-yt { background: #fef2f2; color: #dc2626; }
+
+.sent-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+}
+.sent-pos { background: #ecfdf5; color: #059669; }
+.sent-neu { background: #fffbeb; color: #d97706; }
+.sent-neg { background: #fef2f2; color: #dc2626; }
+
+@media (max-width: 1024px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+
+/* ═══ DATA MODE SWITCHER (Post vs Komentar) ═══ */
+.mode-switch-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.75rem;
+}
+
+.mode-switch-container {
+  display: inline-flex;
+  background: #ffffff;
+  padding: 5px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-card);
+  box-shadow: 0 4px 16px -4px rgba(16, 24, 40, 0.08);
+}
+
+.mode-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 24px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+}
+
+.mode-btn .badge-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: #f1f5f9;
+  color: #64748b;
+  transition: all 0.2s;
+}
+
+.mode-btn.active {
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35);
+}
+
+.mode-btn.active .badge-pill {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.mode-btn:hover:not(.active) {
+  color: #4f46e5;
+}
+
+
+/* ═══ TAB PENDAHULUAN (METODOLOGI & CAKUPAN DATA) ═══ */
+.intro-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (max-width: 900px) {
+  .intro-grid-2 { grid-template-columns: 1fr; }
+}
+
+.intro-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-card);
+  padding: 1.75rem;
+  box-shadow: var(--shadow-card);
+}
+
+.intro-section-tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #4f46e5;
+  background: #eef2ff;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  margin-bottom: 0.5rem;
+}
+
+.intro-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text-title);
+  letter-spacing: -0.02em;
+  margin-bottom: 0.25rem;
+}
+
+.intro-desc {
+  font-size: 0.825rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-bottom: 1.25rem;
+}
+
+/* Cakupan Data Table */
+.spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.825rem;
+  margin-bottom: 1rem;
+}
+
+.spec-table th {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+  text-align: left;
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  width: 32%;
+}
+
+.spec-table td {
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  color: var(--text-body);
+  background: #ffffff;
+}
+
+/* Mini KPI Grid di Pendahuluan */
+.mini-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+.mini-kpi {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mini-kpi-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+}
+
+.mini-kpi-val {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.1;
+}
+
+.mini-kpi-lbl {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  font-weight: 600;
+}
+
+/* Data Valid Highlight Box */
+.valid-box {
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  color: #ffffff;
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.valid-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.valid-lbl {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #94a3b8;
+  letter-spacing: 0.05em;
+}
+
+.valid-val {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-top: 2px;
+}
+
+/* Pendekatan Analisis Pills */
+.approach-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.approach-pill {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-pill);
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #334155;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+}
+
+/* Alur Framework Flow Cards */
+.flow-container {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+@media (max-width: 768px) {
+  .flow-container { grid-template-columns: 1fr; }
+}
+
+.flow-step {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px;
+  position: relative;
+  transition: all 0.2s;
+}
+
+.flow-step:hover {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.flow-step-num {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #4f46e5;
+  background: #eef2ff;
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  margin-bottom: 6px;
+}
+
+.flow-step-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-title);
+  margin-bottom: 4px;
+}
+
+.flow-step-desc {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+</style>
+</head>
+<body>
+
+<div class="dashboard-container">
+
+  <!-- Top Brand Header -->
+  <header class="top-header">
+    <div class="brand-badge-group">
+      <div class="brand-avatar">N</div>
+      <div class="brand-text">
+        <h1>Pemantauan Opini PLTN Indonesia</h1>
+        <p>Dashboard Analitik Percakapan Media Sosial — Jan s/d Nov 2026</p>
+      </div>
+    </div>
+    <div id="headerTag" class="header-tag">Total Sampel: 2.632 Posts &bull; 6 Platform</div>
+  </header>
+
+
+  <!-- Domain Mode Switcher: Pendahuluan vs Post vs Komentar -->
+  <div class="mode-switch-wrapper">
+    <div class="mode-switch-container">
+      <button id="btnModeIntro" class="mode-btn" onclick="setAnalysisMode('intro')">
+        <span>Pendahuluan &amp; Metodologi</span>
+        <span class="badge-pill">Riset PLTN</span>
+      </button>
+      <button id="btnModePost" class="mode-btn active" onclick="setAnalysisMode('post')">
+        <span>Analisis Konten / Post</span>
+        <span class="badge-pill">2.632 Post</span>
+      </button>
+      <button id="btnModeKomen" class="mode-btn" onclick="setAnalysisMode('komentar')">
+        <span>Analisis Respon Komentar</span>
+        <span class="badge-pill">22.980 Komentar</span>
+      </button>
+    </div>
+  </div>
+
+
+  <!-- VIEW 1: PENDAHULUAN & METODOLOGI (SLIDE 1 & 2) -->
+  <div id="view-intro" class="view-section">
+  <!-- ════════ TAB 0: PENDAHULUAN & METODOLOGI ════════ -->
+  <div id="tab-intro" class="tab-pane active">
+    <div class="intro-grid-2">
+      
+      <!-- KARTU 1: CAKUPAN DATA & HASIL DALAM ANGKA -->
+      <div class="intro-card">
+        <span class="intro-section-tag">Slide 01 &bull; Ruang Lingkup</span>
+        <h2 class="intro-title">Cakupan Data Pemantauan</h2>
+        <p class="intro-desc">Parameter crawling sosial media dan rincian kuantitatif dataset percakapan PLTN Indonesia.</p>
+
+        <!-- Tabel Aspek & Cakupan -->
+        <table class="spec-table">
+          <tbody>
+            <tr>
+              <th>Periode Pemantauan</th>
+              <td><b>1 Januari 2026 &ndash; 20 November 2026</b></td>
+            </tr>
+            <tr>
+              <th>Kata Kunci Utama</th>
+              <td><code>PLTN</code>, <code>Pembangkit Listrik Tenaga Nuklir</code>, <code>PLT Nuklir</code></td>
+            </tr>
+            <tr>
+              <th>Kanal Platform (6)</th>
+              <td>YouTube, Instagram, TikTok, Twitter/X, Facebook, Threads</td>
+            </tr>
+            <tr>
+              <th>Variabel Analisis</th>
+              <td>Nama Akun, Tautan URL, Teks Post/Komen, Topik Isu, Sentimen, Tanggal, Reach, Likes, Komentar, Share</td>
+            </tr>
+            <tr>
+              <th>Unit Analisis</th>
+              <td>Feed Post, Video Caption, Kolom Komentar Netizen</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Mini KPI Hasil Dalam Angka -->
+        <div style="font-size: 0.8rem; font-weight: 800; color: #1e293b; text-transform: uppercase; letter-spacing: 0.05em; margin: 1rem 0 0.5rem;">
+          Hasil Pengumpulan Data
+        </div>
+        <div class="mini-kpi-grid">
+          <div class="mini-kpi">
+            <div class="mini-kpi-icon" style="font-size:0.75rem; font-weight:800; color:#4f46e5;">01</div>
+            <div>
+              <div class="mini-kpi-val">6.134</div>
+              <div class="mini-kpi-lbl">Total Unggahan Crawled</div>
+            </div>
+          </div>
+          <div class="mini-kpi-grid-item mini-kpi">
+            <div class="mini-kpi-icon" style="font-size:0.75rem; font-weight:800; color:#4f46e5;">02</div>
+            <div>
+              <div class="mini-kpi-val">148.220</div>
+              <div class="mini-kpi-lbl">Komentar Teridentifikasi</div>
+            </div>
+          </div>
+          <div class="mini-kpi">
+            <div class="mini-kpi-icon" style="font-size:0.75rem; font-weight:800; color:#4f46e5;">03</div>
+            <div>
+              <div class="mini-kpi-val">2.632</div>
+              <div class="mini-kpi-lbl">Jumlah Akun Unik</div>
+            </div>
+          </div>
+          <div class="mini-kpi">
+            <div class="mini-kpi-icon" style="font-size:0.75rem; font-weight:800; color:#4f46e5;">04</div>
+            <div>
+              <div class="mini-kpi-val">76,4 Jt</div>
+              <div class="mini-kpi-lbl">Estimasi Paparan (Reach)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Highlight Data Valid (Cleaned) -->
+        <div class="valid-box">
+          <div class="valid-item">
+            <span class="valid-lbl">Dataset Post Bersih (Valid)</span>
+            <span class="valid-val">2.632 Post</span>
+          </div>
+          <div style="width: 1px; height: 36px; background: rgba(255,255,255,0.2);"></div>
+          <div class="valid-item">
+            <span class="valid-lbl">Dataset Komentar Bersih</span>
+            <span class="valid-val">22.980 Komentar</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KARTU 2: METODOLOGI & ALUR FRAMEWORK -->
+      <div class="intro-card">
+        <span class="intro-section-tag">Slide 02 &bull; Metodologi Riset</span>
+        <h2 class="intro-title">Pendekatan Analisis & Alur Kerja</h2>
+        <p class="intro-desc">Kerangka metodologis analisis sentimen, taksonomi topik, dan pipeline pemrosesan data bertahap.</p>
+
+        <!-- Pendekatan Analisis Pills -->
+        <div style="font-size: 0.8rem; font-weight: 800; color: #1e293b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">
+          7 Dimensi Pendekatan Analisis
+        </div>
+        <div class="approach-group">
+          <span class="approach-pill">Analisis Konten</span>
+          <span class="approach-pill">Analisis Sentimen (Pos/Neu/Neg)</span>
+          <span class="approach-pill">Analisis Topik (6 Isu Kunci)</span>
+          <span class="approach-pill">Analisis Tren Waktu (MoM Spike)</span>
+          <span class="approach-pill">Analisis Komparatif Platform</span>
+          <span class="approach-pill">Analisis Performa Engagement</span>
+          <span class="approach-pill">Analisis Aktor & Media</span>
+        </div>
+
+        <!-- Alur Framework 6 Tahapan -->
+        <div style="font-size: 0.8rem; font-weight: 800; color: #1e293b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">
+          Alur Framework Pemrosesan
+        </div>
+        <div class="flow-container">
+          <div class="flow-step">
+            <span class="flow-step-num">Tahap 01</span>
+            <div class="flow-step-title">Pengumpulan Data</div>
+            <div class="flow-step-desc">Penarikan raw social posts & komentar lintas 6 platform media sosial.</div>
+          </div>
+
+          <div class="flow-step">
+            <span class="flow-step-num">Tahap 02</span>
+            <div class="flow-step-title">Pembersihan Data</div>
+            <div class="flow-step-desc">Deduplikasi, pembersihan karakter spam, bot, dan normalisasi format teks.</div>
+          </div>
+
+          <div class="flow-step">
+            <span class="flow-step-num">Tahap 03</span>
+            <div class="flow-step-title">Klasifikasi Data</div>
+            <div class="flow-step-desc">Pelabelan sentimen pro/kontra serta 6 taksonomi topik isu utama.</div>
+          </div>
+
+          <div class="flow-step">
+            <span class="flow-step-num">Tahap 04</span>
+            <div class="flow-step-title">Validasi Data</div>
+            <div class="flow-step-desc">Penyaringan kualitas data untuk memastikan hanya data relevan yang masuk analisis.</div>
+          </div>
+
+          <div class="flow-step">
+            <span class="flow-step-num">Tahap 05</span>
+            <div class="flow-step-title">Analisis Data</div>
+            <div class="flow-step-desc">Kalkulasi metrik engagement, reach, net sentiment, dan pola dinamika waktu.</div>
+          </div>
+
+          <div class="flow-step">
+            <span class="flow-step-num">Tahap 06</span>
+            <div class="flow-step-title">Visualisasi Interaktif</div>
+            <div class="flow-step-desc">Penyajian hasil riset dalam bentuk dashboard eksekutif berbasis ECharts.</div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+
+  </div>
+
+  <!-- VIEW 2: ANALISIS GRAFIK DASHBOARD (POST & KOMENTAR) -->
+  <div id="view-analytics" class="view-section active">
+  <!-- KPI Row (Modern Gradient Typography) -->
+  <section class="kpi-row">
+    <div class="kpi-box total">
+      <div id="kpi1Title" class="kpi-title">Total Postingan</div>
+      <div id="kpi1Val" class="kpi-value">2.632</div>
+      <div id="kpi1Desc" class="kpi-desc">Volume arsip percakapan</div>
+    </div>
+    <div class="kpi-box reach">
+      <div id="kpi2Title" class="kpi-title">Total Reach</div>
+      <div id="kpi2Val" class="kpi-value">76,4 Jt</div>
+      <div id="kpi2Desc" class="kpi-desc">Akumulasi estimasi paparan</div>
+    </div>
+    <div class="kpi-box pos">
+      <div id="kpi3Title" class="kpi-title">Sentimen Positif</div>
+      <div id="kpi3Val" class="kpi-value">50,8%</div>
+      <div id="kpi3Desc" class="kpi-desc">1.337 dukungan & antusiasme</div>
+    </div>
+    <div class="kpi-box neu">
+      <div id="kpi4Title" class="kpi-title">Sentimen Netral</div>
+      <div id="kpi4Val" class="kpi-value">27,3%</div>
+      <div id="kpi4Desc" class="kpi-desc">718 postingan wacana edukasi</div>
+    </div>
+    <div class="kpi-box neg">
+      <div id="kpi5Title" class="kpi-title">Sentimen Negatif</div>
+      <div id="kpi5Val" class="kpi-value">21,9%</div>
+      <div id="kpi5Desc" class="kpi-desc">577 kekhawatiran & resistensi</div>
+    </div>
+  </section>
+
+  <!-- Tab Navigation Bar (Untuk Chart Analysis) -->
+  <nav class="tab-nav">
+    <button class="tab-btn active" data-tab="tab-overview" onclick="switchTab('tab-overview')">Ringkasan &amp; Platform</button>
+    <button class="tab-btn" data-tab="tab-sentiment" onclick="switchTab('tab-sentiment')">Analisis Sentimen &amp; Topik</button>
+    <button class="tab-btn" data-tab="tab-heatmap" onclick="switchTab('tab-heatmap')">Market Trend Heat Map</button>
+    <button class="tab-btn" data-tab="tab-trend" onclick="switchTab('tab-trend')">Tren Kronologi &amp; Evolusi</button>
+    <button class="tab-btn" data-tab="tab-top10" onclick="switchTab('tab-top10')">Top 10 Konten Viral</button>
+  </nav>
+
+  <!-- ════════ TAB 1: OVERVIEW & PLATFORM ════════ -->
+  <div id="tab-overview" class="tab-pane active">
+    <div class="grid-2">
+      <!-- Platform Bar Chart -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <h2 class="chart-title">Distribusi Konten per Platform</h2>
+            <p class="chart-subtitle">Jumlah postingan berdasarkan kanal media sosial</p>
+          </div>
+        </div>
+        <div id="chartPlatform" class="chart-canvas"></div>
+        <p id="capPlatform" class="chart-caption">YouTube mencatat volume arsip terbesar (1.154 post), diikuti Instagram (630 post) dan Twitter/X (351 post).</p>
+      </div>
+
+      <!-- Engagement Stacked Bar -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <h2 class="chart-title">Komposisi Engagement per Platform</h2>
+            <p class="chart-subtitle">Struktur Like, Komentar, dan Share warganet</p>
+          </div>
+        </div>
+        <div id="chartEngagement" class="chart-canvas"></div>
+        <p id="capEngagement" class="chart-caption">Instagram menguasai 52,5% total likes nasional, sedangkan TikTok mendominasi peredaran share konten video pendek.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ TAB 2: SENTIMEN & TOPIK ════════ -->
+  <div id="tab-sentiment" class="tab-pane">
+    <div class="grid-2">
+      <!-- Donut Pie Chart (Proyek Standard: graphic text in center, clean label) -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <h2 class="chart-title">Proporsi Sentimen Nasional</h2>
+            <p class="chart-subtitle">Perbandingan persentase tone penerimaan isu nuklir</p>
+          </div>
+        </div>
+        <div id="chartSentimenPie" class="chart-canvas"></div>
+        <p id="capSentPie" class="chart-caption">Lebih dari separuh respon warganet bersifat positif (1.337 post), didorong harapan tarif listrik murah dan energi hijau.</p>
+      </div>
+
+      <!-- 100% Stacked Sentiment by Platform -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <h2 class="chart-title">Sentimen per Platform (100% Stacked)</h2>
+            <p class="chart-subtitle">Perbandingan sebaran tone publik di setiap kanal</p>
+          </div>
+        </div>
+        <div id="chartSentPlatform" class="chart-canvas"></div>
+        <p id="capSentPlat" class="chart-caption">Twitter/X menunjukkan skeptisisme tertinggi (26,2% negatif) terkait tata kelola dan transparansi regulasi.</p>
+      </div>
+    </div>
+
+    <!-- Topik Horizontal Bar Chart (Clean Top-N Style) -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <h2 class="chart-title">Distribusi Volume Topik Utama</h2>
+          <p class="chart-subtitle">Kluster bahasan yang paling banyak menyita atensi publik</p>
+        </div>
+      </div>
+      <div id="chartTopics" class="chart-canvas" style="height: 320px;"></div>
+      <p id="capTopic" class="chart-caption">Wacana 'PLTN Terapung' memimpin atensi publik sebesar 835 post, disusul regulasi kebijakan nasional sebanyak 592 post.</p>
+    </div>
+  </div>
+
+  <!-- ════════ TAB 3: HEATMAP MATRIX ════════ -->
+  <div id="tab-heatmap" class="tab-pane">
+    <div class="chart-card">
+      <div style="display: grid; grid-template-columns: 1fr 340px; gap: 2rem; align-items: start;">
+        <!-- Kolom Kiri: Chart Heatmap Tiles + Legend -->
+        <div>
+          <div class="chart-header" style="margin-bottom: 0.5rem;">
+            <div>
+              <h2 class="chart-title">Market Trend Heat Map: Dinamika Opini Topik</h2>
+              <p class="chart-subtitle">Matriks perubahan tone percakapan bulanan (Januari s/d November 2026)</p>
+            </div>
+          </div>
+          <div id="chartHeatmap" class="chart-canvas" style="height: 380px;"></div>
+
+          <!-- Bottom Gradient Bar Reference Style (Sesuai Referensi Gambar) -->
+          <div style="margin-top: 1.25rem; max-width: 520px; margin-left: auto; margin-right: auto; text-align: center;">
+            <div style="width: 100%; height: 12px; border-radius: var(--radius-pill); background: linear-gradient(to right, #43A047 0%, #84cc16 25%, #FBC02D 50%, #F4846A 75%, #E53935 100%); box-shadow: 0 1px 3px rgba(0,0,0,0.08);"></div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; margin-top: 0.4rem;">
+              <span style="color: #43A047;">Sangat Positif (&ge;70)</span>
+              <span style="color: #d97706;">Netral / Berimbang (45–69)</span>
+              <span style="color: #E53935;">Kritis / Negatif (&lt;45)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan: Narasi Strategis Sinkron (Reference Title 01 - 04) -->
+        <div style="display: flex; flex-direction: column; gap: 1.25rem; padding-left: 1.5rem; border-left: 1px solid var(--border-card);">
+          <div>
+            <div style="font-size: 0.7rem; font-weight: 800; color: #43A047; text-transform: uppercase; letter-spacing: 0.05em;">Insight 01 &bull; Q4 2026</div>
+            <h4 style="font-size: 0.95rem; font-weight: 800; color: var(--text-title); margin-top: 2px;">Puncak Dukungan Masif</h4>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; line-height: 1.5;">
+              Oktober & November mencatat blok <b style="color:#43A047;">hijau cerah</b> pada isu <b>PLTN Terapung</b> (skor 91 &bull; 85% pos) dan <b>Teknologi SMR</b> (skor 80 &bull; 64% pos) menyusul kesepakatan internasional.
+            </p>
+          </div>
+
+          <div>
+            <div style="font-size: 0.7rem; font-weight: 800; color: #E53935; text-transform: uppercase; letter-spacing: 0.05em;">Insight 02 &bull; Q1–Q2 2026</div>
+            <h4 style="font-size: 0.95rem; font-weight: 800; color: var(--text-title); margin-top: 2px;">Zona Merah: Risiko Gempa & Bencana</h4>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; line-height: 1.5;">
+              Isu <b>Keselamatan & Bencana</b> konsisten berblok <b style="color:#E53935;">merah</b> (skor 0–14 di April–Mei dan skor 31 di Nov), merefleksikan resistensi publik atas potensi bencana geologis dan radiasi.
+            </p>
+          </div>
+
+          <div>
+            <div style="font-size: 0.7rem; font-weight: 800; color: #d97706; text-transform: uppercase; letter-spacing: 0.05em;">Insight 03 &bull; Q3–Q4 2026</div>
+            <h4 style="font-size: 0.95rem; font-weight: 800; color: var(--text-title); margin-top: 2px;">Dinamika Tapak Batam & SG</h4>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; line-height: 1.5;">
+              Wacana tapak Batam sempat memicu sensitivitas regional, namun beralih ke tone <b style="color:#43A047;">hijau</b> (skor 78–79 di Okt–Nov) setelah klarifikasi zona batas maritim aman.
+            </p>
+          </div>
+
+          <div>
+            <div style="font-size: 0.7rem; font-weight: 800; color: #4F46E5; text-transform: uppercase; letter-spacing: 0.05em;">Insight 04 &bull; Rekomendasi</div>
+            <h4 style="font-size: 0.95rem; font-weight: 800; color: var(--text-title); margin-top: 2px;">Mitigasi Komunikasi Publik</h4>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; line-height: 1.5;">
+              Fokus edukasi perlu diarahkan ke transparansi AMDAL dan standar keselamatan IAEA guna menetralkan resistensi pada isu kebencanaan.
+            </p>
+          </div>
+        </div>
+      </div>
+      <p class="chart-caption" style="margin-top: 1.25rem;">
+        Matriks opini topik dihitung dari Net Sentiment Index riil skala 0 (kritis/negatif) hingga 100 (sangat positif).
+      </p>
+    </div>
+  </div>
+
+  <!-- ════════ TAB 4: TREND & EVOLUSI ════════ -->
+  <div id="tab-trend" class="tab-pane">
+    <div class="grid-2">
+      <!-- Volume Spike Dual Axis -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <h2 class="chart-title">Volume Postingan & Spike Percakapan</h2>
+            <p class="chart-subtitle">Tren harian/bulanan jumlah post dan engagement</p>
+          </div>
+        </div>
+        <div id="chartTimeline" class="chart-canvas"></div>
+        <p class="chart-caption">Terjadi lonjakan masif pada Oktober (592 post) dan November (597 post) saat wacana perpres NEPIO dirilis ke publik.</p>
+      </div>
+
+      <!-- Topic Evolution Stacked Area -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <h2 class="chart-title">Dinamika Evolusi Topik (Pergeseran Isu)</h2>
+            <p class="chart-subtitle">Peta pergeseran fokus diskusi dari bulan ke bulan</p>
+          </div>
+        </div>
+        <div id="chartEvolution" class="chart-canvas"></div>
+        <p class="chart-caption">Fokus awal tahun terbagi rata, namun mendekati akhir tahun didominasi oleh kerja sama teknologi reaktor internasional.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ TAB 5: TOP 10 LEADERBOARD ════════ -->
+  <div id="tab-top10" class="tab-pane">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <h2 id="top10Title" class="chart-title">Top 10 Konten dengan Engagement Tertinggi</h2>
+          <p id="top10Subtitle" class="chart-subtitle">Akun kreator dan narasi yang menjadi pusat keterlibatan netizen</p>
+        </div>
+      </div>
+      <div style="overflow-x: auto;">
+        <table class="clean-table">
+          <thead>
+            <tr>
+              <th style="width: 45px;">Rank</th>
+              <th>Akun Kreator</th>
+              <th>Platform</th>
+              <th>Fokus Isu</th>
+              <th>Sentimen</th>
+              <th style="min-width: 170px;">Engagement</th>
+              <th>Reach</th>
+            </tr>
+          </thead>
+          <tbody id="top10Tbody"></tbody>
+        </table>
+      </div>
+      <p class="chart-caption">Daftar konten berbobot interaksi tertinggi dari seluruh dataset 2.632 post (Jan–Nov 2026).</p>
+    </div>
+  </div>
+
+
+  </div>
+</div>
+
+<script>
+/* ═══ REAL AGGREGATED DATASET (POST & KOMENTAR) ═══ */
+const DB_KOMEN = {"total_comments": 22980, "total_likes": 36560, "total_replies": 13563, "sentiment": [{"name": "Positif", "value": 10229, "pct": 44.5}, {"name": "Netral", "value": 1759, "pct": 7.7}, {"name": "Negatif", "value": 10992, "pct": 47.8}], "platform": {"names": ["YouTube", "TikTok", "Instagram", "Threads", "Facebook", "Twitter/X"], "counts": [18980, 1608, 1236, 485, 369, 302], "likes": [36371, 0, 0, 0, 189, 0], "replies": [0, 7389, 6019, 0, 155, 0]}, "sentPlatform": {"platforms": ["Facebook", "Instagram", "Threads", "TikTok", "Twitter/X", "YouTube"], "pos": [184, 643, 335, 1001, 160, 7906], "neu": [46, 119, 21, 132, 15, 1426], "neg": [139, 474, 129, 475, 127, 9648]}, "topics": {"labels": ["PLTN Terapung & Rusia", "Kebijakan & Regulasi", "Keselamatan & Bencana", "Teknologi SMR Bersih", "Tapak Batam / SG", "Isu Geopolitik Global"], "counts": [4273, 2726, 4339, 1572, 6501, 3569]}, "timeline": {"months": ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov"], "posts": [1143, 625, 2330, 1736, 1588, 1345, 2451, 1522, 605, 8084, 1271], "engagement": [3896, 2326, 3908, 4879, 3016, 1687, 3261, 1241, 229, 10341, 1665]}, "topicEvolution": {"months": ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov"], "series": [{"name": "PLTN Terapung & Rusia", "data": [491, 46, 1078, 143, 215, 209, 178, 94, 155, 1463, 192], "color": "#4A6FA5"}, {"name": "Kebijakan & Regulasi", "data": [431, 96, 319, 385, 599, 234, 102, 61, 44, 207, 205], "color": "#7E57C2"}, {"name": "Keselamatan & Bencana", "data": [109, 412, 139, 631, 345, 323, 1103, 605, 215, 139, 254], "color": "#E53935"}, {"name": "Teknologi SMR Bersih", "data": [54, 39, 55, 106, 49, 293, 104, 74, 69, 450, 222], "color": "#43A047"}, {"name": "Tapak Batam / SG", "data": [38, 23, 43, 24, 178, 18, 22, 64, 46, 5755, 190], "color": "#F4846A"}, {"name": "Isu Geopolitik Global", "data": [20, 9, 696, 447, 202, 268, 942, 624, 76, 70, 208], "color": "#7B4F3A"}]}, "heatmapMatrix": [[0, 0, 61, 491, 272, 57, 162], [1, 0, 52, 46, 22, 4, 20], [2, 0, 42, 1078, 412, 81, 585], [3, 0, 56, 143, 75, 11, 57], [4, 0, 55, 215, 107, 24, 84], [5, 0, 70, 209, 138, 16, 55], [6, 0, 71, 178, 120, 12, 46], [7, 0, 71, 94, 61, 12, 21], [8, 0, 70, 155, 101, 15, 39], [9, 0, 68, 1463, 939, 110, 414], [10, 0, 72, 192, 130, 16, 46], [0, 1, 43, 431, 168, 33, 230], [1, 1, 60, 96, 52, 11, 33], [2, 1, 72, 319, 221, 19, 79], [3, 1, 58, 385, 213, 22, 150], [4, 1, 52, 599, 288, 52, 259], [5, 1, 60, 234, 132, 16, 86], [6, 1, 64, 102, 63, 4, 35], [7, 1, 73, 61, 43, 3, 15], [8, 1, 66, 44, 27, 4, 13], [9, 1, 65, 207, 122, 26, 59], [10, 1, 71, 205, 127, 37, 41], [0, 2, 39, 109, 30, 24, 55], [1, 2, 16, 412, 47, 40, 325], [2, 2, 31, 139, 36, 15, 88], [3, 2, 24, 631, 122, 62, 447], [4, 2, 26, 345, 66, 49, 230], [5, 2, 23, 323, 53, 43, 227], [6, 2, 25, 1103, 234, 88, 781], [7, 2, 27, 605, 131, 65, 409], [8, 2, 24, 215, 47, 11, 157], [9, 2, 38, 139, 45, 15, 79], [10, 2, 23, 254, 43, 31, 180], [0, 3, 60, 54, 31, 3, 20], [1, 3, 56, 39, 22, 0, 17], [2, 3, 64, 55, 32, 6, 17], [3, 3, 69, 106, 65, 16, 25], [4, 3, 50, 49, 22, 5, 22], [5, 3, 63, 293, 165, 40, 88], [6, 3, 74, 104, 71, 11, 22], [7, 3, 72, 74, 48, 10, 16], [8, 3, 59, 69, 37, 7, 25], [9, 3, 63, 450, 257, 49, 144], [10, 3, 69, 222, 142, 24, 56], [0, 4, 67, 38, 25, 1, 12], [1, 4, 76, 23, 17, 1, 5], [2, 4, 50, 43, 20, 3, 20], [3, 4, 73, 24, 16, 3, 5], [4, 4, 64, 178, 110, 8, 60], [5, 4, 56, 18, 10, 0, 8], [6, 4, 80, 22, 17, 1, 4], [7, 4, 58, 64, 36, 2, 26], [8, 4, 67, 46, 29, 4, 13], [9, 4, 60, 5755, 3337, 278, 2140], [10, 4, 58, 190, 106, 7, 77], [0, 5, 40, 20, 8, 0, 12], [1, 5, 11, 9, 1, 0, 8], [2, 5, 27, 696, 160, 53, 483], [3, 5, 27, 447, 101, 35, 311], [4, 5, 17, 202, 28, 11, 163], [5, 5, 21, 268, 50, 14, 204], [6, 5, 25, 942, 212, 51, 679], [7, 5, 23, 624, 122, 46, 456], [8, 5, 28, 76, 19, 5, 52], [9, 5, 52, 70, 34, 5, 31], [10, 5, 21, 208, 39, 11, 158]], "top10": [{"rank": 1, "account": "UrielAgnes19", "platform": "YouTube", "topic": "Kebijakan & Regulasi", "sentiment": "Positif", "eng": 905, "reach": 4525, "text": "Dengan adanya MBG gw jadi tau dan sadar bahwa Indonesia kaya raya,, Kalo dana MBG dialihkan untuk : 1. memperbaiki jalan"}, {"rank": 2, "account": "FdoesAnim", "platform": "YouTube", "topic": "Kebijakan & Regulasi", "sentiment": "Positif", "eng": 600, "reach": 3000, "text": "MBG jadi satuan pengukur baru😹."}, {"rank": 3, "account": "Shensei_TP125", "platform": "YouTube", "topic": "Keselamatan & Bencana", "sentiment": "Negatif", "eng": 597, "reach": 2985, "text": "Yang membuat chernobyl tidak dapat di huni untuk waktu yang lama di karenakan area nya mengandung Plutonium-241 yang beg"}, {"rank": 4, "account": "onepack1918", "platform": "YouTube", "topic": "Keselamatan & Bencana", "sentiment": "Negatif", "eng": 545, "reach": 2725, "text": "Mknya sy tdk pernah setuju di negara kita dibikin reaktor nuklir. Knp? Krn nuklir itu tdk boleh error, tdk boleh ada kes"}, {"rank": 5, "account": "ary4620", "platform": "YouTube", "topic": "Keselamatan & Bencana", "sentiment": "Negatif", "eng": 519, "reach": 2595, "text": "Efek sementara vs dari sumbernya langsung 💀"}, {"rank": 6, "account": "goodeye7284", "platform": "YouTube", "topic": "Teknologi SMR Bersih", "sentiment": "Netral", "eng": 503, "reach": 2515, "text": "Intinya \"manasin air\""}, {"rank": 7, "account": "tristancapriano4845", "platform": "YouTube", "topic": "Kebijakan & Regulasi", "sentiment": "Negatif", "eng": 490, "reach": 2450, "text": "Itu mengingatkan gw pas Tragedi \"Chernobyl\" di Kiev \"Uni Soviet\" tahun 1986"}, {"rank": 8, "account": "Kaijujira2008", "platform": "YouTube", "topic": "Kebijakan & Regulasi", "sentiment": "Positif", "eng": 465, "reach": 2325, "text": "MBG turned into a type of measurement before GTA 6"}, {"rank": 9, "account": "Kingard-x5m", "platform": "YouTube", "topic": "Teknologi SMR Bersih", "sentiment": "Positif", "eng": 402, "reach": 2010, "text": "Sebenarnya semua pembangkit listrik kecuali pembangkit listrik tenaga air,angin,dan sistem solar,itu memakai air untuk d"}, {"rank": 10, "account": "pudakwangi9240", "platform": "YouTube", "topic": "PLTN Terapung & Rusia", "sentiment": "Negatif", "eng": 306, "reach": 1530, "text": "Sudahlah pakde Putin, kau kirimkan rudal Sharmat itu biar mereka ga remehkan kecamanmu."}]};
+
+let currentMode = 'post'; // 'post' atau 'komentar'
+
+const DB_POST = {
+  platform: {
+    names: ['YouTube', 'Instagram', 'Twitter/X', 'TikTok', 'Facebook', 'Threads'],
+    counts: [1154, 630, 351, 220, 180, 97],
+    likes: [387741, 1515819, 4187, 756470, 135293, 14556],
+    comments: [37971, 60627, 3985, 24876, 18943, 1818],
+    shares: [0, 199, 0, 34807, 5254, 673],
+    colors: ['#CC2222', '#F4846A', '#7DD3E8', '#7A7A7A', '#4A6FA5', '#E87DD3']
+  },
+  sentPlatform: {
+    platforms: ['Facebook', 'Instagram', 'Threads', 'TikTok', 'Twitter/X', 'YouTube'],
+    pos: [122, 476, 57, 147, 134, 401],
+    neu: [27, 86, 19, 39, 125, 422],
+    neg: [31, 68, 21, 34, 92, 331]
+  },
+  topics: {
+    labels: [
+      'PLTN Terapung & Rusia',
+      'Kebijakan & Regulasi',
+      'Keselamatan & Bencana',
+      'Teknologi SMR Bersih',
+      'Tapak Batam / SG',
+      'Isu Geopolitik Global'
+    ],
+    counts: [835, 592, 383, 365, 309, 148]
+  },
+  heatmapMatrix: [
+    [0, 0, 35, 20, 4, 6, 10], [1, 0, 90, 5, 4, 1, 0], [2, 0, 24, 39, 5, 9, 25], [3, 0, 50, 38, 15, 8, 15],
+    [4, 0, 75, 24, 12, 12, 0], [5, 0, 79, 14, 10, 2, 2], [6, 0, 39, 22, 7, 3, 12], [7, 0, 62, 33, 14, 13, 6],
+    [8, 0, 59, 33, 15, 9, 9], [9, 0, 91, 159, 135, 19, 5], [10, 0, 79, 206, 142, 40, 24],
+    [0, 1, 61, 23, 9, 10, 4], [1, 1, 64, 29, 9, 19, 1], [2, 1, 61, 19, 7, 9, 3], [3, 1, 62, 20, 8, 9, 3],
+    [4, 1, 55, 32, 12, 11, 9], [5, 1, 50, 12, 2, 8, 2], [6, 1, 68, 20, 10, 7, 3], [7, 1, 52, 51, 18, 17, 16],
+    [8, 1, 72, 27, 12, 15, 0], [9, 1, 75, 86, 43, 43, 0], [10, 1, 73, 104, 52, 47, 5],
+    [0, 2, 50, 10, 4, 2, 4], [1, 2, 21, 14, 2, 2, 10], [2, 2, 46, 12, 5, 1, 6], [3, 2, 14, 28, 3, 2, 23],
+    [4, 2, 0, 8, 0, 0, 8], [5, 2, 75, 6, 4, 1, 1], [6, 2, 30, 10, 3, 0, 7], [7, 2, 75, 14, 10, 1, 3],
+    [8, 2, 43, 21, 9, 0, 12], [9, 2, 59, 101, 54, 11, 36], [10, 2, 31, 96, 23, 13, 60],
+    [0, 3, 72, 9, 5, 3, 1], [1, 3, 80, 5, 3, 2, 0], [2, 3, 69, 8, 5, 1, 2], [3, 3, 83, 15, 11, 3, 1],
+    [4, 3, 67, 15, 8, 4, 3], [5, 3, 59, 11, 3, 7, 1], [6, 3, 96, 12, 11, 1, 0], [7, 3, 71, 19, 10, 7, 2],
+    [8, 3, 84, 19, 15, 2, 2], [9, 3, 86, 60, 43, 17, 0], [10, 3, 80, 146, 94, 45, 7],
+    [0, 4, 50, 1, 0, 1, 0], [1, 4, 75, 4, 3, 0, 1], [2, 4, 50, 3, 1, 1, 1], [3, 4, 75, 2, 1, 1, 0],
+    [4, 4, 100, 3, 3, 0, 0], [5, 4, 100, 1, 1, 0, 0], [6, 4, 50, 1, 0, 1, 0], [7, 4, 67, 3, 1, 2, 0],
+    [8, 4, 50, 2, 1, 0, 1], [9, 4, 78, 171, 104, 60, 7], [10, 4, 79, 39, 27, 8, 4],
+    [0, 5, 0, 1, 0, 0, 1], [1, 5, 100, 1, 1, 0, 0], [2, 5, 5, 19, 0, 2, 17], [3, 5, 28, 20, 0, 11, 9],
+    [4, 5, 7, 34, 2, 1, 31], [5, 5, 64, 7, 4, 1, 2], [6, 5, 42, 12, 3, 4, 5], [7, 5, 75, 2, 1, 1, 0],
+    [8, 5, 25, 2, 0, 1, 1], [9, 5, 30, 15, 0, 9, 6], [10, 5, 25, 6, 1, 1, 4]
+  ],
+  sentiment: [
+    { name: 'Positif', value: 1337, itemStyle: { color: '#43A047' } },
+    { name: 'Netral', value: 718, itemStyle: { color: '#FBC02D' } },
+    { name: 'Negatif', value: 577, itemStyle: { color: '#E53935' } }
+  ],
+  timeline: {
+    months: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov'],
+    posts: [64, 58, 100, 123, 116, 51, 77, 122, 104, 592, 597],
+    engagement: [227563, 34683, 101429, 183141, 190777, 69367, 133558, 233575, 113217, 1158311, 372889]
+  },
+  topicEvolution: {
+    months: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov'],
+    series: [
+      { name: 'PLTN Terapung & Rusia', data: [20, 5, 39, 38, 24, 14, 22, 33, 33, 159, 206], color: '#4A6FA5' },
+      { name: 'Kebijakan & Regulasi', data: [23, 29, 19, 20, 32, 12, 20, 51, 27, 86, 104], color: '#7E57C2' },
+      { name: 'Keselamatan & Bencana', data: [10, 14, 12, 28, 8, 6, 10, 14, 21, 101, 96], color: '#E53935' },
+      { name: 'Teknologi SMR Bersih', data: [9, 5, 8, 15, 15, 11, 12, 19, 19, 60, 146], color: '#43A047' },
+      { name: 'Tapak Batam / SG', data: [1, 4, 3, 2, 3, 1, 1, 3, 2, 171, 39], color: '#F4846A' },
+      { name: 'Isu Geopolitik Global', data: [1, 1, 19, 20, 34, 7, 12, 2, 2, 15, 6], color: '#7B4F3A' }
+    ]
+  },
+  top10: [
+    { rank: 1, account: 'cognicraft.id', platform: 'Instagram', topic: 'Keselamatan & Fisika Reaktor', sentiment: 'Positif', eng: 165931, reach: 2409620 },
+    { rank: 2, account: 'nowdots', platform: 'Instagram', topic: 'Integritas NEPIO & Tata Kelola', sentiment: 'Negatif', eng: 157542, reach: 787710 }, // Diestimasi: 157.542 x 5
+    { rank: 3, account: 'btrxcruyff', platform: 'TikTok', topic: 'PLTN Terapung Halmahera', sentiment: 'Positif', eng: 144876, reach: 891041 },
+    { rank: 4, account: 'ahmad_mlbb25', platform: 'TikTok', topic: 'Kerjasama Prabowo-Putin', sentiment: 'Positif', eng: 78359, reach: 532769 },
+    { rank: 5, account: 'taarts_gram', platform: 'Instagram', topic: 'Geopolitik Nuklir Damai', sentiment: 'Netral', eng: 76498, reach: 2965447 },
+    { rank: 6, account: 'thesadewa', platform: 'Instagram', topic: 'Tur Reaktor Rusia', sentiment: 'Netral', eng: 70057, reach: 918478 },
+    { rank: 7, account: 'armenris', platform: 'TikTok', topic: 'Reaksi Tapak Batam vs SG', sentiment: 'Netral', eng: 65749, reach: 520314 },
+    { rank: 8, account: 'officialinews', platform: 'TikTok', topic: 'Hak Berdaulat Menentukan Lokasi', sentiment: 'Positif', eng: 60569, reach: 729068 },
+    { rank: 9, account: 'storysains', platform: 'Instagram', topic: 'Pelajaran Tragedi Chernobyl', sentiment: 'Negatif', eng: 52131, reach: 1065996 },
+    { rank: 10, account: 'wahgenz', platform: 'Instagram', topic: 'Edukasi Reaktor Kapal Selam', sentiment: 'Netral', eng: 50239, reach: 251195 } // Diestimasi: 50.239 x 5
+  ]
+};
+
+// Pointer data aktif
+let DB = DB_POST;
+
+const fmtNum = (n) => {
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + ' Jt';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + ' rb';
+  return n.toLocaleString('id-ID');
+};
+
+/* Standar Tooltip Putih Bersih Proyek */
+const TTIP = {
+  backgroundColor: '#ffffff',
+  borderColor: '#e6e9f2',
+  borderWidth: 1,
+  padding: [10, 14],
+  textStyle: { color: '#111827', fontSize: 12 },
+  extraCssText: 'box-shadow: 0 10px 30px -12px rgba(16, 24, 40, 0.25); border-radius: 10px;'
+};
+
+const charts = {};
+
+/* ═══ 1. PLATFORM BAR (Standard Bar Rounded Top) ═══ */
+const initPlatformChart = () => {
+  let chart = charts['platform'];
+  if (!chart) {
+    chart = echarts.init(document.getElementById('chartPlatform'));
+    charts['platform'] = chart;
+  }
+  chart.clear();
+
+  const platColors = {
+    'YouTube': '#CC2222',
+    'Instagram': '#F4846A',
+    'Twitter/X': '#7DD3E8',
+    'TikTok': '#7A7A7A',
+    'Facebook': '#4A6FA5',
+    'Threads': '#E87DD3'
+  };
+
+  chart.setOption({
+    tooltip: {
+      ...TTIP,
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      formatter: (p) => `<b>${p[0].name}</b><br/>${p[0].marker} ${currentMode === 'post' ? 'Post' : 'Komentar'}: <b>${p[0].value.toLocaleString('id-ID')}</b>`
+    },
+    grid: { left: '3%', right: '4%', bottom: '5%', top: '15%', containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: DB.platform.names,
+      axisLine: { lineStyle: { color: '#e2e8f0' } },
+      axisTick: { show: false },
+      axisLabel: { color: '#344054', fontWeight: 600 }
+    },
+    yAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: '#f1f5f9', type: 'dashed' } },
+      axisLabel: { color: '#9ca3af', formatter: (v) => fmtNum(v) }
+    },
+    series: [{
+      type: 'bar',
+      barWidth: 26,
+      data: DB.platform.counts.map((val, idx) => {
+        const pName = DB.platform.names[idx];
+        return {
+          value: val,
+          itemStyle: {
+            color: platColors[pName] || '#4f46e5',
+            borderRadius: [6, 6, 0, 0]
+          }
+        };
+      }),
+      label: {
+        show: true,
+        position: 'top',
+        color: '#344054',
+        fontWeight: 700,
+        fontSize: 11,
+        formatter: (p) => fmtNum(p.value)
+      }
+    }]
+  });
+};
+
+/* ═══ 2. ENGAGEMENT STACKED BAR ═══ */
+const initEngagementChart = () => {
+  let chart = charts['engagement'];
+  if (!chart) {
+    chart = echarts.init(document.getElementById('chartEngagement'));
+    charts['engagement'] = chart;
+  }
+  chart.clear();
+
+  const isPost = (currentMode === 'post');
+  const seriesList = isPost ? [
+    { name: 'Likes', type: 'bar', stack: 'total', barWidth: 26, itemStyle: { color: '#4A6FA5' }, data: DB.platform.likes },
+    { name: 'Komentar', type: 'bar', stack: 'total', itemStyle: { color: '#7E57C2' }, data: DB.platform.comments },
+    {
+      name: 'Shares',
+      type: 'bar',
+      stack: 'total',
+      itemStyle: { color: '#43A047', borderRadius: [6, 6, 0, 0] },
+      data: DB.platform.shares,
+      label: {
+        show: true,
+        position: 'top',
+        color: '#111827',
+        fontWeight: 700,
+        fontSize: 11,
+        formatter: (p) => {
+          const idx = p.dataIndex;
+          return fmtNum(DB.platform.likes[idx] + (DB.platform.comments ? DB.platform.comments[idx] : 0) + (DB.platform.shares ? DB.platform.shares[idx] : 0));
+        }
+      }
+    }
+  ] : [
+    { name: 'Likes Komentar', type: 'bar', stack: 'total', barWidth: 26, itemStyle: { color: '#4A6FA5' }, data: DB.platform.likes },
+    {
+      name: 'Balasan (Replies)',
+      type: 'bar',
+      stack: 'total',
+      itemStyle: { color: '#7E57C2', borderRadius: [6, 6, 0, 0] },
+      data: DB.platform.replies,
+      label: {
+        show: true,
+        position: 'top',
+        color: '#111827',
+        fontWeight: 700,
+        fontSize: 11,
+        formatter: (p) => {
+          const idx = p.dataIndex;
+          return fmtNum(DB.platform.likes[idx] + DB.platform.replies[idx]);
+        }
+      }
+    }
+  ];
+
+  chart.setOption({
+    tooltip: { ...TTIP, trigger: 'axis', axisPointer: { type: 'shadow' } },
+    legend: { top: 0, right: 0, icon: 'circle', textStyle: { color: '#6b7280' } },
+    grid: { left: '3%', right: '4%', bottom: '5%', top: '15%', containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: DB.platform.names,
+      axisLine: { lineStyle: { color: '#e2e8f0' } },
+      axisTick: { show: false },
+      axisLabel: { color: '#344054', fontWeight: 600 }
+    },
+    yAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: '#f1f5f9', type: 'dashed' } },
+      axisLabel: { formatter: (v) => fmtNum(v) }
+    },
+    series: seriesList
+  });
+};
+
+/* ═══ 3. SENTIMENT DONUT (Proyek Standard: graphic in center, radius 45-70) ═══ */
+const initSentimentPie = () => {
+  let chart = charts['sentimentPie'];
+  if (!chart) {
+    chart = echarts.init(document.getElementById('chartSentimenPie'));
+    charts['sentimentPie'] = chart;
+  }
+  chart.clear();
+
+  chart.setOption({
+    tooltip: {
+      ...TTIP,
+      trigger: 'item',
+      formatter: '{b}: <b>{c} post</b> ({d}%)'
+    },
+    legend: {
+      bottom: '2%',
+      left: 'center',
+      icon: 'circle',
+      textStyle: { color: '#475569', fontWeight: 600, fontSize: 12 }
+    },
+    graphic: [
+      {
+        type: 'text',
+        left: 'center',
+        top: '42%',
+        style: {
+          text: (currentMode === 'post' ? '2.632' : '22.980'),
+          fill: '#111827',
+          font: 'bold 24px "Space Grotesk", sans-serif'
+        }
+      },
+      {
+        type: 'text',
+        left: 'center',
+        top: '51%',
+        style: {
+          text: (currentMode === 'post' ? 'Total Post' : 'Total Komentar'),
+          fill: '#6b7280',
+          font: '600 12px "Plus Jakarta Sans", sans-serif'
+        }
+      }
+    ],
+    series: [{
+      name: 'Sentimen',
+      type: 'pie',
+      radius: ['45%', '70%'],
+      center: ['50%', '48%'],
+      avoidLabelOverlap: true,
+      itemStyle: {
+        borderRadius: 6,
+        borderColor: '#ffffff',
+        borderWidth: 3
+      },
+      label: {
+        show: true,
+        formatter: '{b}\n{d}%',
+        fontWeight: 700,
+        fontSize: 12,
+        color: '#344054'
+      },
+      labelLine: {
+        show: true,
+        length: 12,
+        length2: 14,
+        lineStyle: { color: '#cbd5e1' }
+      },
+      data: DB.sentiment.map(item => {
+        let color = '#FBC02D'; // Kuning Netral
+        if (item.name === 'Positif') color = '#43A047'; // Hijau Positif
+        if (item.name === 'Negatif') color = '#E53935'; // Merah Negatif
+        return {
+          name: item.name,
+          value: item.value,
+          itemStyle: {
+            color: color,
+            borderRadius: 6,
+            borderColor: '#ffffff',
+            borderWidth: 3
+          }
+        };
+      })
+    }]
+  });
+};
+
+/* ═══ 4. 100% STACKED SENTIMENT PER PLATFORM (Proyek Standard inside label) ═══ */
+const initSentimentPlatform = () => {
+  let chart = charts['sentimentPlatform'];
+  if (!chart) {
+    chart = echarts.init(document.getElementById('chartSentPlatform'));
+    charts['sentimentPlatform'] = chart;
+  }
+  chart.clear();
+
+  const plats = DB.sentPlatform.platforms;
+  const totals = plats.map((_, i) => DB.sentPlatform.pos[i] + DB.sentPlatform.neu[i] + DB.sentPlatform.neg[i]);
+  const pP = DB.sentPlatform.pos.map((v, i) => Math.round((v / totals[i]) * 100));
+  const nP = DB.sentPlatform.neu.map((v, i) => Math.round((v / totals[i]) * 100));
+  const ngP = DB.sentPlatform.neg.map((v, i) => Math.round((v / totals[i]) * 100));
+
+  chart.setOption({
+    tooltip: {
+      ...TTIP,
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      formatter: (params) => {
+        let str = `<b>${params[0].axisValue}</b><br/>`;
+        params.forEach(p => {
+          str += `${p.marker} ${p.seriesName}: <b>${p.value}%</b><br/>`;
+        });
+        return str;
+      }
+    },
+    legend: { top: 0, right: 0, icon: 'circle', textStyle: { color: '#6b7280' } },
+    grid: { left: '3%', right: '4%', bottom: '5%', top: '15%', containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: plats,
+      axisLine: { lineStyle: { color: '#e2e8f0' } },
+      axisTick: { show: false },
+      axisLabel: { color: '#344054', fontWeight: 600 }
+    },
+    yAxis: {
+      type: 'value',
+      max: 100,
+      splitLine: { lineStyle: { color: '#f1f5f9', type: 'dashed' } },
+      axisLabel: { formatter: '{value}%' }
+    },
+    series: [
+      {
+        name: 'Positif',
+        type: 'bar',
+        stack: 'total',
+        barWidth: 26,
+        itemStyle: { color: '#43A047' },
+        data: pP,
+        label: {
+          show: true,
+          position: 'inside',
+          formatter: (p) => p.value >= 4 ? p.value + '%' : '',
+          color: '#ffffff',
+          fontWeight: 700,
+          fontSize: 11
+        }
+      },
+      {
+        name: 'Netral',
+        type: 'bar',
+        stack: 'total',
+        itemStyle: { color: '#FBC02D' },
+        data: nP,
+        label: {
+          show: true,
+          position: 'inside',
+          formatter: (p) => p.value >= 4 ? p.value + '%' : '',
+          color: '#ffffff',
+          fontWeight: 700,
+          fontSize: 11
+        }
+      },
+      {
+        name: 'Negatif',
+        type: 'bar',
+        stack: 'total',
+        itemStyle: { color: '#E53935', borderRadius: [6, 6, 0, 0] },
+        data: ngP,
+        label: {
+          show: true,
+          position: 'inside',
+          formatter: (p) => p.value >= 4 ? p.value + '%' : '',
+          color: '#ffffff',
+          fontWeight: 700,
+          fontSize: 11
+        }
+      }
+    ]
+  });
+};
+
+/* ═══ 5. TOPIC BAR (Proyek Standard: Bar Width 14-16, borderRadius [0,7,7,0], inverse yAxis) ═══ */
+const initTopicChart = () => {
+  let chart = charts['topics'];
+  if (!chart) {
+    chart = echarts.init(document.getElementById('chartTopics'));
+    charts['topics'] = chart;
+  }
+  chart.clear();
+
+  const unit = currentMode === 'post' ? 'post' : 'komentar';
+
+  chart.setOption({
+    tooltip: { ...TTIP, trigger: 'axis', axisPointer: { type: 'shadow' } },
+    grid: { left: '3%', right: '12%', bottom: '5%', top: '5%', containLabel: true },
+    xAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: '#f1f5f9', type: 'dashed' } }
+    },
+    yAxis: {
+      type: 'category',
+      data: DB.topics.labels,
+      inverse: true,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: '#344054', fontWeight: 600, fontSize: 12 }
+    },
+    series: [{
+      type: 'bar',
+      barWidth: 16,
+      data: DB.topics.counts.map(val => ({
+        value: val,
+        itemStyle: {
+          color: '#4F46E5',
+          borderRadius: [0, 7, 7, 0]
+        }
+      })),
+      label: {
+        show: true,
+        position: 'right',
+        color: '#344054',
+        fontWeight: 700,
+        fontSize: 12,
+        formatter: (p) => p.value.toLocaleString('id-ID') + ' ' + unit
+      }
+    }]
+  });
+};
+
+/* ═══ 6. MARKET TREND HEAT MAP ═══ */
+const initHeatmapChart = () => {
+  let chart = charts['heatmap'];
+  if (!chart) {
+    chart = echarts.init(document.getElementById('chartHeatmap'));
+    charts['heatmap'] = chart;
+  }
+  chart.clear();
+
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov'];
+  const topics = DB.topics.labels;
+  const matrixData = DB.heatmapMatrix;
+
+  const formatted = matrixData.map(d => ({
+    value: [d[0], d[1], d[2]],
+    total: d[3],
+    pos: d[4],
+    neu: d[5],
+    neg: d[6]
+  }));
+
+  chart.setOption({
+    tooltip: {
+      ...TTIP,
+      formatter: (p) => {
+        const item = p.data;
+        const m = months[item.value[0]];
+        const t = topics[item.value[1]];
+        const s = item.value[2];
+        const status = s >= 70 ? 'Sangat Positif' : (s >= 45 ? 'Netral / Berimbang' : 'Kritis / Negatif');
+        const color = s >= 70 ? '#43A047' : (s >= 45 ? '#d97706' : '#E53935');
+        return `
+          <div style="font-weight:700; color:#111827; margin-bottom:4px;">${t} (${m} 2026)</div>
+          <div style="font-size:12px; margin-bottom:4px;">Status Opini: <b style="color:${color};">${status}</b></div>
+          <div style="font-size:11px; color:#6b7280;">
+            Total: <b>${item.total} post</b> (👍 ${item.pos} &bull; 😐 ${item.neu} &bull; 👎 ${item.neg})
+          </div>
+        `;
+      }
+    },
+    grid: { left: '3%', right: '3%', bottom: '5%', top: '5%', containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: months,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: '#344054', fontWeight: 700, fontSize: 12 }
+    },
+    yAxis: {
+      type: 'category',
+      data: topics,
+      inverse: true,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: '#111827', fontWeight: 600, fontSize: 12 }
+    },
+    visualMap: {
+      min: 0,
+      max: 100,
+      dimension: 2,
+      show: false,
+      inRange: {
+        color: ['#E53935', '#F4846A', '#FBC02D', '#84cc16', '#43A047']
+      }
+    },
+    series: [{
+      type: 'heatmap',
+      data: formatted,
+      itemStyle: {
+        borderRadius: 8,
+        borderColor: '#ffffff',
+        borderWidth: 4
+      }
+    }]
+  });
+};
+
+/* ═══ 7. TIMELINE DUAL-AXIS (Skill Redesign-Chart: Clean No-Clutter) ═══ */
+const initTimelineChart = () => {
+  let chart = charts['timeline'];
+  if (!chart) {
+    chart = echarts.init(document.getElementById('chartTimeline'));
+    charts['timeline'] = chart;
+  }
+  chart.clear();
+
+  const isPost = (currentMode === 'post');
+  const barName = isPost ? 'Volume Post' : 'Volume Komentar';
+  const lineName = isPost ? 'Engagement' : 'Likes Komentar';
+
+  const maxBar = Math.max(...DB.timeline.posts);
+  const maxLine = Math.max(...DB.timeline.engagement);
+
+  chart.setOption({
+    animation: true,
+    tooltip: {
+      ...TTIP,
+      trigger: 'axis',
+      axisPointer: { type: 'cross', crossStyle: { color: '#94a3b8' } },
+      formatter: (params) => {
+        let str = `<b style="font-size:13px;">${params[0].axisValue} 2026</b><br/>`;
+        params.forEach(p => {
+          const val = p.seriesName === barName ? p.value.toLocaleString('id-ID') + (isPost ? ' post' : ' komentar') : fmtNum(p.value);
+          str += `${p.marker} ${p.seriesName}: <b>${val}</b><br/>`;
+        });
+        return str;
+      }
+    },
+    legend: {
+      top: 0,
+      right: 10,
+      icon: 'circle',
+      textStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 },
+      itemWidth: 10,
+      itemHeight: 10
+    },
+    grid: { left: '3%', right: '4%', bottom: '8%', top: 50, containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: DB.timeline.months,
+      axisLine: { lineStyle: { color: '#e2e8f0' } },
+      axisTick: { show: false },
+      axisLabel: { color: '#344054', fontWeight: 600, fontSize: 11 }
+    },
+    yAxis: [
+      {
+        type: 'value',
+        max: Math.ceil(maxBar * 1.18),
+        splitLine: { lineStyle: { color: '#f1f5f9', type: 'dashed' } },
+        axisLabel: { color: '#9ca3af', fontSize: 11, formatter: (v) => fmtNum(v) }
+      },
+      {
+        type: 'value',
+        max: Math.ceil(maxLine * 1.18),
+        splitLine: { show: false },
+        axisLabel: { formatter: (v) => fmtNum(v), color: '#9ca3af', fontSize: 11 }
+      }
+    ],
+    series: [
+      {
+        name: barName,
+        type: 'bar',
+        barWidth: 16,
+        itemStyle: {
+          color: {
+            type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [{ offset: 0, color: '#4f46e5' }, { offset: 1, color: '#818cf8' }]
+          },
+          borderRadius: [4, 4, 0, 0]
+        },
+        data: DB.timeline.posts,
+        label: {
+          show: true,
+          position: 'top',
+          distance: 6,
+          color: '#1e293b',
+          fontWeight: 700,
+          fontSize: 10,
+          formatter: (p) => (p.value >= maxBar * 0.4 ? fmtNum(p.value) : '')
+        }
+      },
+      {
+        name: lineName,
+        type: 'line',
+        yAxisIndex: 1,
+        smooth: 0.4,
+        symbol: 'circle',
+        symbolSize: 6,
+        lineStyle: { color: '#43A047', width: 2.5 },
+        itemStyle: { color: '#43A047' },
+        data: DB.timeline.engagement
+      }
+    ]
+  });
+};
+
+/* ═══ 8. TOPIC DYNAMICS EVOLUTION (Skill Redesign-Chart: Click-Lock Interactive) ═══ */
+let evoHighlightedIdx = -1;
+let evoHoveredIdx = -1;
+let evoPixelCache = [];
+
+const initEvolutionChart = () => {
+  let chart = charts['evolution'];
+  if (!chart) {
+    chart = echarts.init(document.getElementById('chartEvolution'));
+    charts['evolution'] = chart;
+  }
+  chart.clear();
+
+  const rawSeries = DB.topicEvolution.series;
+
+  const initialSeries = rawSeries.map(s => ({
+    name: s.name,
+    type: 'line',
+    smooth: 0.4,
+    connectNulls: true,
+    symbol: 'circle',
+    symbolSize: 6,
+    z: 1,
+    lineStyle: { width: 2.5, color: s.color, opacity: 1 },
+    itemStyle: { color: s.color, opacity: 1 },
+    areaStyle: {
+      opacity: 0.08,
+      color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+        { offset: 0, color: s.color },
+        { offset: 1, color: '#ffffff' }
+      ])
+    },
+    emphasis: { focus: 'none' },
+    data: s.data
+  }));
+
+  chart.setOption({
+    animation: true,
+    tooltip: {
+      ...TTIP,
+      trigger: 'axis',
+      axisPointer: { type: 'cross', crossStyle: { color: '#94a3b8' } },
+      formatter: (params) => {
+        let str = `<b style="font-size:13px;">${params[0].axisValue} 2026</b><br/>`;
+        params.forEach(p => {
+          str += `${p.marker} ${p.seriesName}: <b>${p.value} post</b><br/>`;
+        });
+        return str;
+      }
+    },
+    legend: {
+      top: 0,
+      left: 0,
+      right: 0,
+      itemGap: 14,
+      itemWidth: 9,
+      itemHeight: 9,
+      icon: 'circle',
+      textStyle: { fontSize: 11, color: '#475569', fontWeight: 600 },
+      selectedMode: false
+    },
+    grid: { left: '3%', right: '4%', bottom: '8%', top: 58, containLabel: true },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: DB.topicEvolution.months,
+      axisLine: { lineStyle: { color: '#e2e8f0' } },
+      axisTick: { show: false },
+      axisLabel: { color: '#344054', fontWeight: 600, fontSize: 11 }
+    },
+    yAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: '#f1f5f9', type: 'dashed' } },
+      axisLabel: { color: '#9ca3af', fontSize: 11 }
+    },
+    series: initialSeries
+  });
+
+  // Pixel cache & Geometric hit test (Standard Skill Redesign-Chart)
+  function buildEvoPixelCache() {
+    evoPixelCache = rawSeries.map((s, si) => {
+      const pts = [];
+      for (let i = 0; i < s.data.length; i++) {
+        if (s.data[i] == null) continue;
+        const px = chart.convertToPixel({ seriesIndex: si }, [i, s.data[i]]);
+        if (px) pts.push(px[0], px[1]);
+      }
+      return pts;
+    });
+  }
+
+  function distToSegment(px, py, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+    let t = len2 === 0 ? 0 : ((px - ax) * dx + (py - ay) * dy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    const ex = px - (ax + t * dx), ey = py - (ay + t * dy);
+    return ex * ex + ey * ey;
+  }
+
+  function findNearestSeries(px, py) {
+    let best = -1, bestD = Infinity;
+    for (let s = 0; s < evoPixelCache.length; s++) {
+      const pts = evoPixelCache[s];
+      if (!pts || pts.length < 4) continue;
+      for (let i = 0; i < pts.length - 3; i += 2) {
+        const d = distToSegment(px, py, pts[i], pts[i + 1], pts[i + 2], pts[i + 3]);
+        if (d < bestD) { bestD = d; best = s; }
+      }
+    }
+    return bestD <= 625 ? best : -1; // radius 25px
+  }
+
+  function applyEvoFocus(focusIdx) {
+    const curSeries = chart.getOption().series;
+    for (let i = 0; i < curSeries.length; i++) {
+      const isFocus = (focusIdx >= 0 && focusIdx === i);
+      const isBlur = (focusIdx >= 0 && focusIdx !== i);
+      const s = curSeries[i];
+      s.symbolSize = isFocus ? 9 : 6;
+      s.z = isFocus ? 10 : 1;
+      s.lineStyle.width = isFocus ? 4.5 : 2.5;
+      s.lineStyle.opacity = isFocus ? 1 : (isBlur ? 0.15 : 1);
+      s.itemStyle.opacity = isFocus ? 1 : (isBlur ? 0.2 : 1);
+      s.areaStyle.opacity = isFocus ? 0.22 : (isBlur ? 0.01 : 0.08);
+    }
+    chart.setOption({ series: curSeries });
+  }
+
+  function renderEvoStates() {
+    const focus = evoHighlightedIdx >= 0 ? evoHighlightedIdx : evoHoveredIdx;
+    applyEvoFocus(focus);
+  }
+
+  buildEvoPixelCache();
+
+  const zr = chart.getZr();
+  let hoverPending = false;
+  zr.on('mousemove', (e) => {
+    if (hoverPending) return;
+    hoverPending = true;
+    requestAnimationFrame(() => {
+      hoverPending = false;
+      if (evoHighlightedIdx >= 0) return;
+      const idx = findNearestSeries(e.offsetX, e.offsetY);
+      if (idx !== evoHoveredIdx) {
+        evoHoveredIdx = idx;
+        renderEvoStates();
+      }
+    });
+  });
+
+  zr.on('globalout', () => {
+    if (evoHoveredIdx >= 0) {
+      evoHoveredIdx = -1;
+      renderEvoStates();
+    }
+  });
+
+  zr.on('click', (e) => {
+    const idx = findNearestSeries(e.offsetX, e.offsetY);
+    if (idx < 0) {
+      evoHighlightedIdx = -1;
+      renderEvoStates();
+      return;
+    }
+    evoHighlightedIdx = (evoHighlightedIdx === idx) ? -1 : idx;
+    renderEvoStates();
+  });
+
+  chart.on('legendselectchanged', (e) => {
+    const name = e.batch && e.batch[0] && e.batch[0].name;
+    if (!name) return;
+    for (let i = 0; i < rawSeries.length; i++) {
+      if (rawSeries[i].name === name) {
+        evoHighlightedIdx = (evoHighlightedIdx === i) ? -1 : i;
+        renderEvoStates();
+        break;
+      }
+    }
+  });
+
+  // Rebuild cache when resized
+  const origResize = chart.resize;
+  chart.resize = function() {
+    origResize.apply(chart, arguments);
+    buildEvoPixelCache();
+  };
+};
+
+/* ═══ 9. TOP 10 RENDERER ═══ */
+const renderTop10 = () => {
+  const tbody = document.getElementById('top10Tbody');
+  const maxEng = DB.top10[0].eng;
+
+  const getBadgeClass = (plat) => {
+    if (plat === 'Instagram') return 'plat-ig';
+    if (plat === 'TikTok') return 'plat-tt';
+    return 'plat-yt';
+  };
+
+  const getSentClass = (s) => {
+    if (s === 'Positif') return 'sent-pos';
+    if (s === 'Netral') return 'sent-neu';
+    return 'sent-neg';
+  };
+
+  tbody.innerHTML = DB.top10.map(item => `
+    <tr>
+      <td>
+        <span class="rank-badge ${item.rank <= 3 ? 'rank-top' + item.rank : ''}">${item.rank}</span>
+      </td>
+      <td>
+        <b style="color: #111827;">@${item.account}</b>
+        ${item.text ? `<div style="font-size:0.75rem; color:#64748b; font-weight:400; margin-top:3px; max-width:320px; line-height:1.3;">"${item.text}..."</div>` : ''}
+      </td>
+      <td>
+        <span class="plat-badge ${getBadgeClass(item.platform)}">${item.platform}</span>
+      </td>
+      <td>
+        <span style="color: #475569; font-weight: 500;">${item.topic}</span>
+      </td>
+      <td>
+        <span class="sent-badge ${getSentClass(item.sentiment)}">${item.sentiment}</span>
+      </td>
+      <td>
+        <div style="display:flex; align-items:center; gap:0.75rem;">
+          <div style="flex:1; height:6px; background:#f1f5f9; border-radius:9999px; overflow:hidden; max-width:120px;">
+            <div style="height:100%; width:${maxEng > 0 ? (item.eng/maxEng*100).toFixed(0) : 0}%; background:#4f46e5; border-radius:9999px;"></div>
+          </div>
+          <b style="color:#111827;">${item.eng.toLocaleString('id-ID')}</b>
+        </div>
+      </td>
+      <td style="color: #6b7280; font-weight: 600;">
+        ${(item.reach && item.reach > 0 ? item.reach : (item.eng * 5)).toLocaleString('id-ID')}
+      </td>
+    </tr>
+  `).join('');
+};
+
+
+/* ═══ SWITCH ANALISIS MODE (Post vs Komentar) ═══ */
+function setAnalysisMode(mode) {
+  if (currentMode === mode) return;
+  currentMode = mode;
+
+  // Toggle button styling
+  document.getElementById('btnModeIntro').classList.toggle('active', mode === 'intro');
+  document.getElementById('btnModePost').classList.toggle('active', mode === 'post');
+  document.getElementById('btnModeKomen').classList.toggle('active', mode === 'komentar');
+
+  const viewIntro = document.getElementById('view-intro');
+  const viewAnalytics = document.getElementById('view-analytics');
+
+  if (mode === 'intro') {
+    viewAnalytics.classList.remove('active');
+    viewIntro.classList.add('active');
+    return;
+  }
+
+  viewIntro.classList.remove('active');
+  viewAnalytics.classList.add('active');
+
+  // Switch pointer DB
+  DB = (mode === 'post') ? DB_POST : DB_KOMEN;
+
+  // Update KPI Metrics Cards
+  if (mode === 'post') {
+    document.getElementById('headerTag').innerHTML = 'Total Sampel: 2.632 Posts &bull; 6 Platform';
+    document.getElementById('kpi1Title').innerText = 'Total Postingan';
+    document.getElementById('kpi1Val').innerText = '2.632';
+    document.getElementById('kpi1Desc').innerText = 'Volume arsip percakapan';
+
+    document.getElementById('kpi2Title').innerText = 'Total Reach';
+    document.getElementById('kpi2Val').innerText = '76,4 Jt';
+    document.getElementById('kpi2Desc').innerText = 'Akumulasi estimasi paparan';
+
+    document.getElementById('kpi3Title').innerText = 'Sentimen Positif';
+    document.getElementById('kpi3Val').innerText = '50,8%';
+    document.getElementById('kpi3Desc').innerText = '1.337 dukungan & antusiasme';
+
+    document.getElementById('kpi4Title').innerText = 'Sentimen Netral';
+    document.getElementById('kpi4Val').innerText = '27,3%';
+    document.getElementById('kpi4Desc').innerText = '718 postingan wacana edukasi';
+
+    document.getElementById('kpi5Title').innerText = 'Sentimen Negatif';
+    document.getElementById('kpi5Val').innerText = '21,9%';
+    document.getElementById('kpi5Desc').innerText = '577 kekhawatiran & resistensi';
+
+    // Captions
+    document.getElementById('capPlatform').innerText = 'YouTube mencatat volume arsip terbesar (1.154 post), diikuti Instagram (630 post) dan Twitter/X (351 post).';
+    document.getElementById('capEngagement').innerText = 'Instagram menguasai 52,5% total likes nasional, sedangkan TikTok mendominasi peredaran share konten video pendek.';
+    document.getElementById('capSentPie').innerText = 'Lebih dari separuh respon warganet bersifat positif (1.337 post), didorong harapan tarif listrik murah dan energi hijau.';
+    document.getElementById('capSentPlat').innerText = 'Twitter/X menunjukkan skeptisisme tertinggi (26,2% negatif) terkait tata kelola dan transparansi regulasi.';
+    document.getElementById('capTopic').innerText = 'Wacana \'PLTN Terapung\' memimpin atensi publik sebesar 835 post, disusul regulasi kebijakan nasional sebanyak 592 post.';
+    document.getElementById('top10Title').innerText = 'Top 10 Konten dengan Engagement Tertinggi';
+    document.getElementById('top10Subtitle').innerText = 'Akun kreator dan narasi yang menjadi pusat keterlibatan netizen';
+  } else {
+    document.getElementById('headerTag').innerHTML = 'Total Sampel: 22.980 Komentar Netizen &bull; 6 Platform';
+    document.getElementById('kpi1Title').innerText = 'Total Komentar';
+    document.getElementById('kpi1Val').innerText = '22.980';
+    document.getElementById('kpi1Desc').innerText = 'Respon langsung warganet';
+
+    document.getElementById('kpi2Title').innerText = 'Total Likes Komentar';
+    document.getElementById('kpi2Val').innerText = '36,5 Rb';
+    document.getElementById('kpi2Desc').innerText = 'Interaksi kesepakatan netizen';
+
+    document.getElementById('kpi3Title').innerText = 'Sentimen Positif';
+    document.getElementById('kpi3Val').innerText = '44,5%';
+    document.getElementById('kpi3Desc').innerText = '10.229 komentar dukungan PLTN';
+
+    document.getElementById('kpi4Title').innerText = 'Sentimen Netral';
+    document.getElementById('kpi4Val').innerText = '7,7%';
+    document.getElementById('kpi4Desc').innerText = '1.759 komentar pertanyaan wajar';
+
+    document.getElementById('kpi5Title').innerText = 'Sentimen Negatif';
+    document.getElementById('kpi5Val').innerText = '47,8%';
+    document.getElementById('kpi5Desc').innerText = '10.992 kritik tajam & skeptisisme';
+
+    // Captions
+    document.getElementById('capPlatform').innerText = 'Kolom komentar YouTube menjadi arena perdebatan terbesar (18.980 komentar), disusul TikTok (1.608 komentar) dan Instagram (1.236 komentar).';
+    document.getElementById('capEngagement').innerText = 'Komentar YouTube menyumbang 76,4% total like antar netizen, mencerminkan tingginya kesepakatan argumen di kanal video panjang.';
+    document.getElementById('capSentPie').innerText = 'Berbeda dari narasi post (50,8% positif), kolom komentar terpolarisasi tajam dengan 47,8% negatif menyoroti korupsi dan keraguan eksekusi.';
+    document.getElementById('capSentPlat').innerText = 'Sentimen negatif paling pekat muncul di YouTube (49,2%) dan Twitter/X (51,3%) seputar transparansi anggaran dan potensi bahaya gempa.';
+    document.getElementById('capTopic').innerText = 'Isu \'Lokasi Tapak & Respons Singapura\' memicu komentar terbanyak (6.501 komentar), disusul kekhawatiran keselamatan & radiasi (4.339 komentar).';
+    document.getElementById('top10Title').innerText = 'Top 10 Komentar Paling Banyak Disukai (Top Upvoted)';
+    document.getElementById('top10Subtitle').innerText = 'Komentar netizen yang paling banyak disepakati dan di-like oleh audiens publik';
+  }
+
+  // Refresh all charts with new DB
+  refreshAllCharts();
+}
+
+function refreshAllCharts() {
+  initPlatformChart();
+  initEngagementChart();
+  initSentimentPie();
+  initSentimentPlatform();
+  initTopicChart();
+  initHeatmapChart();
+  initTimelineChart();
+  initEvolutionChart();
+  renderTop10();
+}
+
+/* ═══ TAB SWITCHING (With delayed resize standard) ═══ */
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
+  });
+
+  document.querySelectorAll('.tab-pane').forEach(pane => {
+    pane.classList.toggle('active', pane.id === tabId);
+  });
+
+  // Re-render and resize charts inside active tab
+  setTimeout(() => {
+    Object.values(charts).forEach(c => {
+      if (c) c.resize();
+    });
+  }, 80);
+}
+
+/* ═══ INITIALIZATION ═══ */
+document.addEventListener('DOMContentLoaded', () => {
+  initPlatformChart();
+  initEngagementChart();
+  initSentimentPie();
+  initSentimentPlatform();
+  initTopicChart();
+  initHeatmapChart();
+  initTimelineChart();
+  initEvolutionChart();
+  renderTop10();
+
+  window.addEventListener('resize', () => {
+    Object.values(charts).forEach(c => {
+      if (c) c.resize();
+    });
+  });
+});
+</script>
+
+
+<!-- ═══ ANTI-INSPECT & ANTI-TAMPER SHIELD ═══ -->
+<script>
+(function() {
+  // 1. Blokir Menu Klik Kanan
+  document.addEventListener('contextmenu', function(e) {
+    e.preventDefault();
+    return false;
+  });
+
+  // 2. Blokir Shortcut DevTools & Source Code
+  document.addEventListener('keydown', function(e) {
+    // F12
+    if (e.keyCode === 123) {
+      e.preventDefault();
+      return false;
+    }
+    // Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C (Inspect, Console, Element Picker)
+    if (e.ctrlKey && e.shiftKey && (e.keyCode === 73 || e.keyCode === 74 || e.keyCode === 67)) {
+      e.preventDefault();
+      return false;
+    }
+    // Ctrl+U (View Source) & Ctrl+S (Save Page)
+    if (e.ctrlKey && (e.keyCode === 85 || e.keyCode === 83)) {
+      e.preventDefault();
+      return false;
+    }
+  });
+
+  // 3. Debugger trap jika DevTools dibuka lewat menu browser
+  setInterval(function() {
+    try {
+      (function check(i) {
+        if (('' + i / i).length !== 1 || i === 0) {
+          (function() {}).constructor('debugger')();
+        } else {
+          debugger;
+        }
+        check(++i);
+      }(0));
+    } catch (err) {}
+  }, 250);
+})();
+</script>
+
+</body>
+</html>
